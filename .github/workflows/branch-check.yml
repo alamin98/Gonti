@@ -1,0 +1,25 @@
+# feature/** ব্রাঞ্চে push করলে শুধু analyze + test চলে।
+# APK build বা GitHub Pages deploy হয় না — তাই main এর release workflow এর সাথে overlap হয় না।
+name: Branch check
+
+on:
+  push:
+    branches: ['feature/**']
+  pull_request:
+    branches: [main]
+
+jobs:
+  analyze-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter --version
+      - run: flutter pub get
+      - name: Analyze (error হলে fail, info/warning নয়)
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - name: Test
+        run: flutter test

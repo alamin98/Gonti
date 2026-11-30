@@ -204,6 +204,12 @@ class AppState extends ChangeNotifier {
     _scheduleBackup();
   }
 
+  /// দেনা/পাওনা/ডিপিএস মডিউলে কিছু বদলালে এটা ডাকুন: হিসাব নতুন করে গোনে + ব্যাকআপের সময়সূচি দেয়।
+  Future<void> dataChanged() async {
+    await refresh();
+    _scheduleBackup();
+  }
+
   /// বাজেট ব্যবহারের হার (০.০ – ১.০+)। বাজেট ঠিক করা না থাকলে 0।
   double get budgetRatio => budgetPaisa <= 0 ? 0 : totals.budgetUsed / budgetPaisa;
 }

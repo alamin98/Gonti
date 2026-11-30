@@ -9,6 +9,7 @@ import '../dialogs.dart';
 import '../motion.dart';
 import '../widgets.dart';
 import 'coming_soon.dart';
+import 'modules.dart';
 import 'login.dart';
 import 'settings.dart';
 
@@ -19,11 +20,11 @@ class MoreScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.watch<AppState>();
     final items = <(IconData, Color, Color, String, String, VoidCallback)>[
-      (Icons.north_east_rounded, C.red100, C.expense, t('dena'), t('dena_sub'), () => openSoon(context, t('dena'))),
-      (Icons.south_west_rounded, C.green100, C.income, t('pawna'), t('pawna_sub'), () => openSoon(context, t('pawna'))),
-      (Icons.account_balance_rounded, C.primaryContainer, C.primaryStrong, t('dps_title'), t('dps_sub'), () => openSoon(context, t('dps_title'))),
+      (Icons.north_east_rounded, C.red100, C.expense, t('dena'), t('dena_sub'), () => openDena(context)),
+      (Icons.south_west_rounded, C.green100, C.income, t('pawna'), t('pawna_sub'), () => openPawna(context)),
+      (Icons.account_balance_rounded, C.primaryContainer, C.primaryStrong, t('dps_title'), t('dps_sub'), () => openDps(context)),
       (Icons.account_balance_wallet_rounded, C.amber100, C.amber700, t('budget'), t('budget_sub'), () => showBudgetDialog(context)),
-      (Icons.calculate_rounded, C.ink100, C.ink600, t('tools'), t('tools_sub'), () => openSoon(context, t('tools'))),
+      (Icons.calculate_rounded, C.ink100, C.ink600, t('tools'), t('tools_sub'), () => openTools(context)),
       (Icons.shield_outlined, C.green100, const Color(0xFF047857), t('settings'), t('settings_sub'), () => Navigator.of(context).push(fadeRoute(const SettingsScreen()))),
     ];
     return SafeArea(
