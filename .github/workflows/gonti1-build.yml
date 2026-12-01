@@ -57,7 +57,14 @@ jobs:
       - name: Build APK
         env:
           GONTI_KEYSTORE_PASSWORD: ${{ secrets.GONTI_KEYSTORE_PASSWORD }}
-        run: flutter build apk --release
+        run: |
+          set -o pipefail
+          if ! flutter build apk --release 2>&1 | tee build.log; then
+            # কারণ GitHub এর Annotations এ দেখা যায় (লগ না খুলেও)
+            echo "::error title=APK build failed (matches)::$(grep -nE 'FAILURE|What went wrong|error:|Error:|Exception|Could not|Execution failed' build.log | head -20 | sed 's/%/%25/g' | tr '\n' '|' | cut -c1-3000)"
+            echo "::error title=APK build failed (tail)::$(tail -n 25 build.log | sed 's/%/%25/g' | tr '\n' '|' | cut -c1-3000)"
+            exit 1
+          fi
 
       - name: Rename APK
         run: cp build/app/outputs/flutter-apk/app-release.apk gonti-1.apk
