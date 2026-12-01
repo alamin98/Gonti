@@ -9,6 +9,7 @@ import '../dialogs.dart';
 import '../motion.dart';
 import '../widgets.dart';
 import 'coming_soon.dart';
+import 'modules.dart';
 import 'quick_add.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -215,7 +216,20 @@ class _QuickAccess extends StatelessWidget {
           Expanded(
             child: Pressable(
               scale: 0.9,
-              onTap: () => it.$1 == t('budget') ? showBudgetDialog(context) : openSoon(context, it.$1),
+              onTap: () {
+                switch (it.$2) {
+                  case 'out':
+                    openDena(context);
+                  case 'inn':
+                    openPawna(context);
+                  case 'bank':
+                    openDps(context);
+                  case 'calc':
+                    openTools(context);
+                  default:
+                    showBudgetDialog(context);
+                }
+              },
               child: Column(children: [
                 IconCircle(svg: it.$2, bg: it.$3, fg: it.$4),
                 const SizedBox(height: 6),

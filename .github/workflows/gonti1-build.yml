@@ -1,0 +1,115 @@
+# শুধু `gonti-1` ব্রাঞ্চের জন্য। main এর workflow (build-apk.yml) আর live সাইটে হাত দেয় না:
+#  - APK যায় আলাদা PRE-RELEASE এ (tag: gonti-1-build-N), "Latest" release বদলায় না
+#  - Web শুধু build হয়ে artifact থাকে, GitHub Pages এ deploy হয় না
+# ভালো লাগলে Pull Request merge করলে main এর workflow নিজে থেকে live করবে।
+name: Gonti 1 build
+
+on:
+  push:
+    branches: [gonti-1]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate Android platform files
+        run: |
+          if [ ! -d android ]; then
+            flutter create --org com.gonti --project-name gonti --platforms android,web .
+            rm -f test/widget_test.dart
+          fi
+
+      - run: flutter pub get
+
+      - name: App icon + native splash
+        run: |
+          dart run flutter_launcher_icons
+          dart run flutter_native_splash:create
+
+      # একই keystore → Phase 1 অ্যাপের উপর update হিসেবে install হবে, ডেটা থাকবে
+      - name: App name + release signing
+        env:
+          GONTI_KEYSTORE_B64: ${{ secrets.GONTI_KEYSTORE_B64 }}
+        run: python3 tool/ci_android_setup.py
+
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Test
+        run: flutter test
+
+      - name: Build APK
+        env:
+          GONTI_KEYSTORE_PASSWORD: ${{ secrets.GONTI_KEYSTORE_PASSWORD }}
+        run: |
+          set -o pipefail
+          if ! flutter build apk --release 2>&1 | tee build.log; then
+            # কারণ GitHub এর Annotations এ দেখা যায় (লগ না খুলেও)
+            echo "::error title=APK build failed (matches)::$(grep -nE 'FAILURE|What went wrong|error:|Error:|Exception|Could not|Execution failed' build.log | head -20 | sed 's/%/%25/g' | tr '\n' '|' | cut -c1-3000)"
+            echo "::error title=APK build failed (tail)::$(tail -n 25 build.log | sed 's/%/%25/g' | tr '\n' '|' | cut -c1-3000)"
+            exit 1
+          fi
+
+      - name: Rename APK
+        run: cp build/app/outputs/flutter-apk/app-release.apk gonti-1.apk
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: gonti-1-build-${{ github.run_number }}
+          name: Gonti 1 (test) build ${{ github.run_number }}
+          body: "টেস্ট build (Phase 2: দেনা, পাওনা, ডিপিএস, টুলস)। commit ${{ github.sha }}"
+          prerelease: true
+          make_latest: false
+          files: gonti-1.apk
+
+  web-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate web platform files
+        run: |
+          if [ ! -d web ]; then
+            flutter create --org com.gonti --project-name gonti --platforms android,web .
+            rm -f test/widget_test.dart
+          fi
+
+      - run: flutter pub get
+
+      - name: SQLite for browser (sqlite3.wasm + worker)
+        run: dart run sqflite_common_ffi_web:setup
+
+      - name: App icon
+        run: dart run flutter_launcher_icons
+
+      - name: PWA name, colors
+        run: python3 tool/ci_web_setup.py
+
+      - name: Build web (compile check — deploy হয় না)
+        run: flutter build web --release --base-href /Gonti/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gonti-1-web
+          path: build/web

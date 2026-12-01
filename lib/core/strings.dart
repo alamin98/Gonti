@@ -1,4 +1,5 @@
 import 'format.dart';
+import 'strings_p2.dart';
 
 /// সব লেখা এক জায়গায়: [বাংলা, English]। নতুন লেখা যোগ করলে দুটো ভাষাই দিন।
 const Map<String, List<String>> _s = {
@@ -126,7 +127,7 @@ const Map<String, List<String>> _s = {
 
 /// ব্যবহার: t('save')
 String t(String key) {
-  final v = _s[key];
+  final v = _s[key] ?? stringsP2[key];
   if (v == null) return key;
   return useBangla ? v[0] : v[1];
 }

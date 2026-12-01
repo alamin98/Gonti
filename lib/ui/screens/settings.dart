@@ -7,7 +7,9 @@ import '../../core/theme.dart';
 import '../../core/tokens.dart';
 import '../../state/app_state.dart';
 import '../dialogs.dart';
+import '../motion.dart';
 import '../widgets.dart';
+import 'about_screen.dart';
 import 'coming_soon.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -116,6 +118,12 @@ class SettingsScreen extends StatelessWidget {
                 _Row(Icons.cloud_upload_outlined, C.ink100, C.ink600, t('backup_now'), lockChip: true),
                 _Row(Icons.cloud_download_outlined, C.ink100, C.ink600, t('restore'), lockChip: true, last: true),
               ]),
+            ),
+            const SizedBox(height: 16),
+            AppCard(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: _Row(Icons.info_outline_rounded, C.primaryContainer, C.primaryStrong, t('about_app'),
+                  onTap: () => Navigator.of(context).push(fadeRoute(const AboutScreen())), last: true),
             ),
           ],
         ),
