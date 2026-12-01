@@ -221,3 +221,23 @@ List<DateTime> installmentDates(DateTime start, DateTime end, String frequency, 
   }
   return out;
 }
+
+// ───────────────────────── ব্যাংকিং: ডিপিএস ও ঋণ
+/// ডিপিএস (প্রতি মাসের শুরুতে [monthly] জমা) মেয়াদ শেষে মোট প্রাপ্য — মাসিক চক্রবৃদ্ধি (আনুমানিক)।
+/// ব্যাংকভেদে নিয়ম সামান্য আলাদা হতে পারে।
+double dpsMaturity(double monthly, double ratePct, int months) {
+  if (months <= 0 || monthly <= 0) return 0;
+  final i = ratePct / 12 / 100;
+  if (i == 0) return monthly * months;
+  final g = math.pow(1 + i, months).toDouble();
+  return monthly * ((g - 1) / i) * (1 + i);
+}
+
+/// ঋণের মাসিক কিস্তি (EMI) = P × i × (1+i)^n / ((1+i)^n − 1), i = বছরের হার / ১২
+double loanEmi(double principal, double ratePct, int months) {
+  if (months <= 0 || principal <= 0) return 0;
+  final i = ratePct / 12 / 100;
+  if (i == 0) return principal / months;
+  final g = math.pow(1 + i, months).toDouble();
+  return principal * i * g / (g - 1);
+}

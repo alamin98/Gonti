@@ -8,9 +8,10 @@ import '../../core/tokens.dart';
 import '../motion.dart';
 import '../phase2_widgets.dart';
 import '../widgets.dart';
+import 'banking.dart';
 
-final _decFormatters = <TextInputFormatter>[FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))];
-const _decKeyboard = TextInputType.numberWithOptions(decimal: true);
+final decFormatters = <TextInputFormatter>[FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))];
+const decKeyboard = TextInputType.numberWithOptions(decimal: true);
 
 /// সংখ্যা সুন্দর করে: ১২৩৪৫.৬ → "১২,৩৪৫.৬" (বাংলাদেশি গ্রুপিং, ভাষা অনুযায়ী অঙ্ক)
 String fmtNum(double v) {
@@ -30,11 +31,13 @@ class ToolsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final items = <(String, Color, Color, String, String, Widget)>[
-      ('calc', C.primaryContainer, C.primaryStrong, t('tool_calc'), t('tool_calc_sub'), const CalculatorScreen()),
-      ('chart', C.amber100, C.amber700, t('tool_age'), t('tool_age_sub'), const AgeScreen()),
-      ('arrow', C.green100, C.green700, t('tool_interest'), t('tool_interest_sub'), const InterestScreen()),
-      ('info', C.red100, C.expense, t('tool_percent'), t('tool_percent_sub'), const PercentScreen()),
+    // (আইকন, ব্যাকগ্রাউন্ড, রং, নাম, ছোট বর্ণনা, খোলার screen — null হলে "Coming Soon")
+    final items = <(IconData?, String?, Color, Color, String, String, Widget?)>[
+      (null, 'calc', C.primaryContainer, C.primaryStrong, t('tool_calc'), t('tool_calc_sub'), const CalculatorScreen()),
+      (null, 'bank', C.green100, C.green700, t('tool_banking'), t('tool_banking_sub'), const BankingScreen()),
+      (Icons.cake_outlined, null, C.amber100, C.amber700, t('tool_age'), t('tool_age_sub'), const AgeScreen()),
+      (Icons.percent_rounded, null, C.red100, C.expense, t('tool_percent'), t('tool_percent_sub'), const PercentScreen()),
+      (Icons.more_horiz_rounded, null, C.ink100, C.ink600, t('tool_more'), t('tool_more_sub'), null),
     ];
     return Scaffold(
       body: SafeArea(
@@ -43,30 +46,34 @@ class ToolsScreen extends StatelessWidget {
           children: [
             ScreenBar(title: t('tools_title')),
             const SizedBox(height: 16),
-            for (var r = 0; r < 2; r++)
+            for (var i = 0; i < items.length; i++)
               Padding(
                 padding: const EdgeInsets.only(bottom: 12),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                  for (var c = 0; c < 2; c++) ...[
-                    if (c > 0) const SizedBox(width: 12),
-                    Expanded(
-                      child: Reveal(
-                        index: r * 2 + c,
-                        child: AppCard(
-                          radius: 22,
-                          padding: const EdgeInsets.all(16),
-                          onTap: () => Navigator.of(context).push(fadeRoute(items[r * 2 + c].$6)),
+                child: Reveal(
+                  index: i,
+                  child: Opacity(
+                    opacity: items[i].$7 == null ? 0.6 : 1,
+                    child: AppCard(
+                      radius: 22,
+                      padding: const EdgeInsets.all(16),
+                      onTap: items[i].$7 == null ? null : () => Navigator.of(context).push(fadeRoute(items[i].$7!)),
+                      child: Row(children: [
+                        IconCircle(icon: items[i].$1, svg: items[i].$2, bg: items[i].$3, fg: items[i].$4, size: 54, iconSize: 26),
+                        const SizedBox(width: 14),
+                        Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            IconCircle(svg: items[r * 2 + c].$1, bg: items[r * 2 + c].$2, fg: items[r * 2 + c].$3, size: 54, iconSize: 26),
-                            const SizedBox(height: 10),
-                            Text(items[r * 2 + c].$4, style: Ty.s(16, FontWeight.w600)),
-                            Text(items[r * 2 + c].$5, style: Ty.s(12, FontWeight.w400, color: C.ink600)),
+                            Text(items[i].$5, style: Ty.s(17, FontWeight.w600)),
+                            Text(items[i].$6, style: Ty.s(13, FontWeight.w400, color: C.ink600)),
                           ]),
                         ),
-                      ),
+                        if (items[i].$7 == null)
+                          const PillBadge(label: 'Coming Soon', bg: C.amber100, fg: C.amber800)
+                        else
+                          const Icon(Icons.chevron_right_rounded, color: C.ink400),
+                      ]),
                     ),
-                  ],
-                ]),
+                  ),
+                ),
               ),
           ],
         ),
@@ -349,97 +356,8 @@ class _Tile extends StatelessWidget {
       );
 }
 
-// ───────────────────────── সুদ
-class InterestScreen extends StatefulWidget {
-  const InterestScreen({super.key});
-
-  @override
-  State<InterestScreen> createState() => _InterestScreenState();
-}
-
-class _InterestScreenState extends State<InterestScreen> {
-  final _principal = TextEditingController();
-  final _rate = TextEditingController();
-  final _years = TextEditingController();
-  final _months = TextEditingController();
-  bool _compound = false;
-
-  @override
-  void initState() {
-    super.initState();
-    for (final c in [_principal, _rate, _years, _months]) {
-      c.addListener(() => setState(() {}));
-    }
-  }
-
-  @override
-  void dispose() {
-    _principal.dispose();
-    _rate.dispose();
-    _years.dispose();
-    _months.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final p = double.tryParse(_principal.text.trim());
-    final r = double.tryParse(_rate.text.trim());
-    final y = double.tryParse(_years.text.trim()) ?? 0;
-    final m = double.tryParse(_months.text.trim()) ?? 0;
-    final time = y + m / 12;
-    InterestResult? res;
-    if (p != null && p > 0 && r != null && r >= 0 && time > 0) {
-      res = _compound ? compoundInterest(p, r, time) : simpleInterest(p, r, time);
-    }
-    int paisa(double v) => (v * 100).round();
-    return Scaffold(
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            ScreenBar(title: t('tool_interest')),
-            const SizedBox(height: 14),
-            SegTabs<bool>(items: [(false, t('int_simple')), (true, t('int_compound'))], value: _compound, onChanged: (v) => setState(() => _compound = v)),
-            const SizedBox(height: 12),
-            LabeledField(label: t('int_principal'), controller: _principal, big: true, prefix: '৳', hint: '0', keyboardType: _decKeyboard, formatters: _decFormatters),
-            const SizedBox(height: 12),
-            LabeledField(label: t('int_rate'), controller: _rate, hint: '10', suffix: '%', icon: Icons.percent_rounded, keyboardType: _decKeyboard, formatters: _decFormatters),
-            const SizedBox(height: 12),
-            Text(t('int_time'), style: Ty.s(13, FontWeight.w500, color: C.ink600)),
-            const SizedBox(height: 6),
-            Row(children: [
-              Expanded(child: LabeledField(label: t('int_years'), controller: _years, hint: '0', keyboardType: TextInputType.number, formatters: <TextInputFormatter>[FilteringTextInputFormatter.digitsOnly])),
-              const SizedBox(width: 10),
-              Expanded(child: LabeledField(label: t('int_months'), controller: _months, hint: '0', keyboardType: TextInputType.number, formatters: <TextInputFormatter>[FilteringTextInputFormatter.digitsOnly])),
-            ]),
-            const SizedBox(height: 12),
-            if (res != null)
-              HeroCard(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(t('int_total_interest'), style: Ty.s(13, FontWeight.w500, color: C.white85)),
-                  Text(taka(paisa(res.interest)), style: Ty.s(36, FontWeight.w700, color: C.onHero)),
-                  const SizedBox(height: 8),
-                  const Divider(color: C.white16, height: 1),
-                  const SizedBox(height: 8),
-                  _ResRow(t('int_principal_row'), taka(paisa(p!))),
-                  const SizedBox(height: 4),
-                  _ResRow(t('int_total_return'), taka(paisa(res.total))),
-                  const SizedBox(height: 4),
-                  _ResRow(_compound ? t('int_monthly_avg') : t('int_monthly'), taka(paisa(res.monthly))),
-                ]),
-              ),
-            const SizedBox(height: 12),
-            InfoBanner(text: _compound ? t('int_formula_compound') : t('int_formula_simple')),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ResRow extends StatelessWidget {
-  const _ResRow(this.label, this.value);
+class ResRow extends StatelessWidget {
+  const ResRow(this.label, this.value);
   final String label;
   final String value;
 
@@ -499,9 +417,9 @@ class _PercentScreenState extends State<PercentScreen> {
           const SizedBox(height: 8),
           const Divider(color: C.white16, height: 1),
           const SizedBox(height: 8),
-          _ResRow('${t('pct_increase')} (${fmtNum(a)} + ${fmtNum(b)}%)', fmtNum(a + v)),
+          ResRow('${t('pct_increase')} (${fmtNum(a)} + ${fmtNum(b)}%)', fmtNum(a + v)),
           const SizedBox(height: 4),
-          _ResRow('${t('pct_decrease')} (${fmtNum(a)} − ${fmtNum(b)}%)', fmtNum(a - v)),
+          ResRow('${t('pct_decrease')} (${fmtNum(a)} − ${fmtNum(b)}%)', fmtNum(a - v)),
         ]),
       );
     } else if (_mode == 1 && a != null && b != null) {
@@ -527,13 +445,13 @@ class _PercentScreenState extends State<PercentScreen> {
             SegTabs<int>(items: [(0, t('pct_of')), (1, t('pct_what'))], value: _mode, onChanged: _setMode),
             const SizedBox(height: 12),
             if (_mode == 0) ...[
-              LabeledField(label: t('pct_total'), controller: _a, big: true, hint: '0', keyboardType: _decKeyboard, formatters: _decFormatters),
+              LabeledField(label: t('pct_total'), controller: _a, big: true, hint: '0', keyboardType: decKeyboard, formatters: decFormatters),
               const SizedBox(height: 12),
-              LabeledField(label: t('pct_rate'), controller: _b, hint: '15', suffix: '%', icon: Icons.percent_rounded, keyboardType: _decKeyboard, formatters: _decFormatters),
+              LabeledField(label: t('pct_rate'), controller: _b, hint: '15', suffix: '%', icon: Icons.percent_rounded, keyboardType: decKeyboard, formatters: decFormatters),
             ] else ...[
-              LabeledField(label: t('pct_part'), controller: _a, big: true, hint: '0', keyboardType: _decKeyboard, formatters: _decFormatters),
+              LabeledField(label: t('pct_part'), controller: _a, big: true, hint: '0', keyboardType: decKeyboard, formatters: decFormatters),
               const SizedBox(height: 12),
-              LabeledField(label: t('pct_whole'), controller: _b, hint: '0', keyboardType: _decKeyboard, formatters: _decFormatters),
+              LabeledField(label: t('pct_whole'), controller: _b, hint: '0', keyboardType: decKeyboard, formatters: decFormatters),
             ],
             const SizedBox(height: 12),
             if (result != null) result,

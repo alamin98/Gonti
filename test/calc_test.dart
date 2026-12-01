@@ -123,4 +123,27 @@ void main() {
       expect(installmentDates(DateTime(2026, 5, 1), DateTime(2026, 1, 1), 'monthly'), isEmpty);
     });
   });
+
+  group('banking (ডিপিএস / ঋণ)', () {
+    test('ডিপিএস সুদ ০% হলে শুধু জমার যোগফল', () {
+      expect(dpsMaturity(1000, 0, 12), 12000);
+    });
+
+    test('ডিপিএস ১২% ১২ মাস ১০০০ টাকা ≈ ১২,৮০৯.৩৩', () {
+      expect(dpsMaturity(1000, 12, 12), closeTo(12809.33, 0.01));
+    });
+
+    test('ঋণ ১,০০,০০০ টাকা ১২% ১২ মাস কিস্তি ≈ ৮,৮৮৪.৮৮', () {
+      expect(loanEmi(100000, 12, 12), closeTo(8884.88, 0.01));
+    });
+
+    test('ঋণ সুদ ০% হলে আসল ÷ মাস', () {
+      expect(loanEmi(12000, 0, 12), 1000);
+    });
+
+    test('অসম্পূর্ণ ইনপুটে ০', () {
+      expect(dpsMaturity(0, 10, 12), 0);
+      expect(loanEmi(1000, 10, 0), 0);
+    });
+  });
 }
